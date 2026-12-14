@@ -9,7 +9,27 @@ on:
 
 jobs:
   build:
-    uses: geode-sdk/build-geode-mod/.github/workflows/build.yml@v6
-    with:
-      platforms: ["windows", "android64", "android32"]
-      
+    name: Build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            platform: win
+          - name: Android64
+            os: ubuntu-latest
+            platform: android64
+          - name: Android32
+            os: ubuntu-latest
+            platform: android32
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Geode mod
+        uses: geode-sdk/build-geode-mod@main
+        with:
+          geode: v6.1.0
+          platform: ${{ matrix.platform }}
