@@ -1,10 +1,8 @@
 {
-	"geode": "v6.1.0",
+	"geode": "6.1.0",
 	"gd": {
 		"android": "2.2091",
-		"win": "2.2091",
-		"mac": "2.2091",
-		"ios": "2.2091"
+		"win": "2.2091"
 	},
 	"id": "avtherix.copy-password-restore",
 	"name": "Copy Password Restore",
