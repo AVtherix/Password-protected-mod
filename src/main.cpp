@@ -1,10 +1,11 @@
 #include <Geode/Geode.hpp>
+#include <Geode/modify/ShareLevelSettingsLayer.hpp>
 #include <Geode/modify/ShareLevelLayer.hpp>
 #include <Geode/ui/TextInput.hpp>
 
 using namespace geode::prelude;
 
-class $modify(CustomShareLevelLayer, ShareLevelLayer) {
+class $modify(CustomShareSettingsLayer, ShareLevelSettingsLayer) {
     struct Fields {
         TextInput* m_passInput = nullptr;
         CCMenuItemToggler* m_removeCopyToggle = nullptr;
@@ -12,48 +13,49 @@ class $modify(CustomShareLevelLayer, ShareLevelLayer) {
     };
 
     bool init(GJGameLevel* level) {
-        if (!ShareLevelLayer::init(level)) return false;
+        if (!ShareLevelSettingsLayer::init(level)) return false;
 
         auto winSize = CCDirector::get()->getWinSize();
 
+        // Place cleanly near the bottom of the ShareLevelSettingsLayer popup
         auto customMenu = CCMenu::create();
-        customMenu->setPosition({ winSize.width / 2.f, winSize.height / 2.f - 35.f });
+        customMenu->setPosition({ winSize.width / 2.f, winSize.height / 2.f - 58.f });
         m_mainLayer->addChild(customMenu);
 
-        // 1. "Remove Copy" toggle button on the left
+        // 1. "Remove Copy" toggle on the left
         auto offSprite = CCSprite::createWithSpriteFrameName("GJ_checkOff_001.png");
         auto onSprite = CCSprite::createWithSpriteFrameName("GJ_checkOn_001.png");
-        offSprite->setScale(0.75f);
-        onSprite->setScale(0.75f);
+        offSprite->setScale(0.7f);
+        onSprite->setScale(0.7f);
 
         m_fields->m_removeCopyToggle = CCMenuItemToggler::create(
             offSprite,
             onSprite,
             this,
-            menu_selector(CustomShareLevelLayer::onToggleRemoveCopy)
+            menu_selector(CustomShareSettingsLayer::onToggleRemoveCopy)
         );
-        m_fields->m_removeCopyToggle->setPosition({ -110.f, 0.f });
+        m_fields->m_removeCopyToggle->setPosition({ -85.f, 0.f });
         customMenu->addChild(m_fields->m_removeCopyToggle);
 
         auto removeLabel = CCLabelBMFont::create("Remove Copy", "bigFont.fnt");
-        removeLabel->setScale(0.35f);
-        removeLabel->setPosition({ -110.f, 22.f });
+        removeLabel->setScale(0.32f);
+        removeLabel->setPosition({ -85.f, 20.f });
         customMenu->addChild(removeLabel);
 
-        // 2. 6-digit password input UI right next to it
-        m_fields->m_passInput = TextInput::create(110.f, "6-Digit Pass");
+        // 2. 6-digit password input on the right
+        m_fields->m_passInput = TextInput::create(95.f, "6-Digit Pass");
         m_fields->m_passInput->setCommonFilter(CommonFilter::Uint);
         m_fields->m_passInput->setMaxCharCount(6);
-        m_fields->m_passInput->setPosition({ 55.f, 0.f });
-        m_fields->m_passInput->setScale(0.85f);
+        m_fields->m_passInput->setPosition({ 45.f, 0.f });
+        m_fields->m_passInput->setScale(0.8f);
         customMenu->addChild(m_fields->m_passInput);
 
-        auto passLabel = CCLabelBMFont::create("Password (6 Digits)", "goldFont.fnt");
+        auto passLabel = CCLabelBMFont::create("Password", "goldFont.fnt");
         passLabel->setScale(0.42f);
-        passLabel->setPosition({ 55.f, 22.f });
+        passLabel->setPosition({ 45.f, 20.f });
         customMenu->addChild(passLabel);
 
-        // Pre-fill existing password or Remove Copy state from the level
+        // Load existing level password state
         int currentPass = level->m_password.value();
         if (currentPass == 0) {
             m_fields->m_removeCopy = true;
@@ -77,15 +79,16 @@ class $modify(CustomShareLevelLayer, ShareLevelLayer) {
             m_fields->m_passInput->setString("");
             m_fields->m_passInput->setEnabled(false);
             m_fields->m_passInput->setVisible(false);
+            m_level->m_password = 0;
         } else {
             m_fields->m_passInput->setEnabled(true);
             m_fields->m_passInput->setVisible(true);
+            m_level->m_password = 1;
         }
     }
 
-    void onShare(CCObject* sender) {
+    void onClose(CCObject* sender) {
         if (m_fields->m_removeCopy) {
-            // 0 disables the copy button on the uploaded level
             m_level->m_password = 0;
         } else {
             std::string code = m_fields->m_passInput->getString();
@@ -94,7 +97,6 @@ class $modify(CustomShareLevelLayer, ShareLevelLayer) {
                     m_level->m_password = parsed.unwrap();
                 }
             } else if (code.empty()) {
-                // 1 enables free copy with no password
                 m_level->m_password = 1;
             } else {
                 FLAlertLayer::create(
@@ -106,6 +108,15 @@ class $modify(CustomShareLevelLayer, ShareLevelLayer) {
             }
         }
 
+        ShareLevelSettingsLayer::onClose(sender);
+    }
+};
+
+// Keep m_password from getting overwritten when pressing Share on the main screen
+class $modify(KeepPasswordShareLayer, ShareLevelLayer) {
+    void onShare(CCObject* sender) {
+        int savedPass = m_level->m_password.value();
         ShareLevelLayer::onShare(sender);
+        m_level->m_password = savedPass;
     }
 };
