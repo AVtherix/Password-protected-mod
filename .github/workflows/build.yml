@@ -17,13 +17,13 @@ jobs:
         include:
           - name: Windows
             os: windows-latest
-            platform: win
+            args: ""
           - name: Android64
             os: ubuntu-latest
-            platform: android64
+            args: "-DGEODE_TARGET_PLATFORM=Android64"
           - name: Android32
             os: ubuntu-latest
-            platform: android32
+            args: "-DGEODE_TARGET_PLATFORM=Android32"
 
     steps:
       - uses: actions/checkout@v4
@@ -31,5 +31,11 @@ jobs:
       - name: Build Geode mod
         uses: geode-sdk/build-geode-mod@main
         with:
-          geode: v6.1.0
-          platform: ${{ matrix.platform }}
+          sdk: v6.1.0
+          configure-args: ${{ matrix.args }}
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}-geode
+          path: build/*.geode
